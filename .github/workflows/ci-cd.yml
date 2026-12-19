@@ -1,0 +1,243 @@
+# Nombre descriptivo del workflow visible en la pestaña Actions de GitHub
+name: CI/CD AgendaTurnos
+
+# Disparadores del pipeline:
+# - push a la rama main: ejecuta build, test y, si todo resulta exitoso, deploy simulado.
+# - pull_request hacia main: ejecuta build y test como puerta de calidad antes de fusionar.
+# - workflow_dispatch: permite ejecutar manualmente el pipeline desde GitHub Actions.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Principio de mínimo privilegio: el token automático solo requiere lectura del repositorio
+permissions:
+  contents: read
+
+# Evita ejecuciones simultáneas sobre la misma rama o PR, cancelando corridas obsoletas
+# solo en Pull Requests para no interrumpir un despliegue en curso sobre main
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ============================================================================
+  # JOB 1: BUILD (Construcción y validación de infraestructura)
+  # Valida la definición de Docker Compose y construye la imagen Docker del portal.
+  # Si la sintaxis de Compose o el Dockerfile fallan, el pipeline se detiene aquí.
+  # ============================================================================
+  build:
+    name: Build - Construir imagen Docker
+    runs-on: ubuntu-latest
+    steps:
+      # Descarga el código fuente del repositorio en el runner temporal
+      - name: Obtener código del repositorio
+        uses: actions/checkout@v4
+
+      # Valida que compose.yaml tenga sintaxis correcta antes de construir o desplegar
+      - name: Validar configuración de Docker Compose
+        run: docker compose config
+
+      # Construye la imagen Docker etiquetada con el hash del commit para trazabilidad
+      - name: Construir imagen Docker de AgendaTurnos
+        run: docker build --tag agendaturnos:${{ github.sha }} .
+
+      # Exporta la imagen construida como archivo .tar para reutilizarla en los jobs test y deploy
+      - name: Exportar imagen para pruebas
+        run: docker save agendaturnos:${{ github.sha }} -o agendaturnos-image.tar
+
+      # Publica temporalmente la imagen empaquetada para que test y deploy reutilicen el mismo artefacto
+      - name: Compartir imagen construida como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: agendaturnos-image-${{ github.sha }}
+          path: agendaturnos-image.tar
+          retention-days: 1
+
+  # ============================================================================
+  # JOB 2: TEST (Pruebas automatizadas de contenido y verificación HTTP)
+  # Depende de 'build' mediante 'needs: build'. Si 'build' falla, 'test' no inicia.
+  # Verifica estructura de archivos, contenido del portal y ruta verificacion.html.
+  # ============================================================================
+  test:
+    name: Test - Validar contenido y ruta de verificación
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # Descarga el código fuente para validar archivos estáticos requeridos
+      - name: Obtener código del repositorio
+        uses: actions/checkout@v4
+
+      # Verifica la existencia de los archivos mínimos y secciones obligatorias del portal
+      - name: Validar estructura y contenido mínimo del sitio estático
+        run: |
+          test -f src/index.html
+          test -f src/styles.css
+          test -f src/verificacion.html
+          grep -q "AgendaTurnos" src/index.html
+          grep -q "Especialidades" src/index.html
+          grep -q "Horarios" src/index.html
+          grep -q "Solicitud de Hora" src/index.html
+          grep -q "SERVICIO_ESTADO=OK" src/verificacion.html
+
+      # Descarga el archivo .tar de la imagen generada en el job build
+      - name: Descargar imagen construida en build
+        uses: actions/download-artifact@v4
+        with:
+          name: agendaturnos-image-${{ github.sha }}
+
+      # Carga la imagen en el demonio Docker del runner de pruebas
+      - name: Cargar imagen Docker
+        run: docker load -i agendaturnos-image.tar
+
+      # Inicia un contenedor temporal mapeando el puerto 8080 al puerto 80 de Nginx
+      # Mejora: espera activa (hasta 10 intentos cada 1 s) en lugar de sleep fijo
+      - name: Iniciar contenedor temporal para pruebas HTTP
+        run: |
+          docker run -d --name agendaturnos-test -p 8080:80 agendaturnos:${{ github.sha }}
+          for intento in $(seq 1 10); do
+            if curl --fail --silent http://localhost:8080/ > /dev/null; then
+              echo "Contenedor listo en intento $intento"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "El contenedor de pruebas no respondió dentro del tiempo esperado"
+          docker logs agendaturnos-test || true
+          exit 1
+
+      # Comprueba que el portal principal, la hoja de estilos y verificacion.html respondan HTTP 200
+      # y que una ruta inexistente responda HTTP 404 según el comportamiento esperado de Nginx
+      - name: Ejecutar comprobaciones HTTP sobre rutas y contenido
+        run: |
+          status_home=$(curl -s -o /tmp/home.html -w "%{http_code}" http://localhost:8080/)
+          echo "HTTP / -> $status_home"
+          test "$status_home" -eq 200
+          grep -q "AgendaTurnos" /tmp/home.html
+
+          status_css=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/styles.css)
+          echo "HTTP /styles.css -> $status_css"
+          test "$status_css" -eq 200
+
+          status_verif=$(curl -s -o /tmp/verif.html -w "%{http_code}" http://localhost:8080/verificacion.html)
+          echo "HTTP /verificacion.html -> $status_verif"
+          test "$status_verif" -eq 200
+          grep -q "SERVICIO_ESTADO=OK" /tmp/verif.html
+
+          status_404=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/ruta-inexistente)
+          echo "HTTP /ruta-inexistente -> $status_404"
+          test "$status_404" -eq 404
+
+      # Limpia el contenedor de pruebas siempre, incluso si alguna validación falla
+      - name: Limpiar contenedor de pruebas
+        if: always()
+        run: docker rm -f agendaturnos-test || true
+
+  # ============================================================================
+  # JOB 3: DEPLOY (Despliegue controlado en entorno de desarrollo simulado)
+  # Depende de 'test' (needs: test), por lo que solo avanza si build y test aprueban.
+  # Condición 'if': se ejecuta únicamente en la rama main (no en pull requests).
+  # ============================================================================
+  deploy:
+    name: Deploy - Despliegue controlado en desarrollo simulado
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      # Descarga el repositorio para disponer de compose.yaml, Dockerfile y src/
+      - name: Obtener código del repositorio
+        uses: actions/checkout@v4
+
+      # Crea el directorio local donde se almacenarán las evidencias de ejecución
+      - name: Preparar carpeta de evidencias
+        run: mkdir -p evidencias
+
+      # Descarga el archivo .tar de la imagen aprobada en build/test para no reconstruir
+      - name: Descargar imagen construida en build
+        uses: actions/download-artifact@v4
+        with:
+          name: agendaturnos-image-${{ github.sha }}
+
+      # Carga en Docker la imagen exacta validada en el job test
+      - name: Cargar imagen Docker
+        run: docker load -i agendaturnos-image.tar
+
+      # Levanta el servicio mediante Docker Compose reutilizando la imagen del artefacto (--no-build)
+      # Requiere en compose.yaml: image: agendaturnos:${IMAGE_TAG:-local}
+      - name: Levantar servicio con Docker Compose
+        run: IMAGE_TAG=${{ github.sha }} docker compose up -d --no-build
+
+      # Espera con reintentos acotados hasta que verificacion.html responda HTTP 200
+      # con SERVICIO_ESTADO=OK y guarda la salida verificada como evidencia
+      - name: Comprobar estado del servicio y ruta verificacion.html
+        run: |
+          for intento in $(seq 1 12); do
+            if curl --fail --silent http://localhost:8080/verificacion.html > evidencias/verificacion.html && grep -q "SERVICIO_ESTADO=OK" evidencias/verificacion.html; then
+              echo "Verificación exitosa en intento $intento"
+              docker compose ps
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "El servicio no respondió satisfactoriamente en /verificacion.html"
+          docker compose logs --no-color
+          exit 1
+
+      # Genera carga controlada (25 solicitudes) y captura métricas periódicas con docker stats
+      # Además registra una consulta a una ruta inexistente para evidenciar el código 404
+      # Mejora: --max-time 5 y '|| true' evitan cortar el bucle antes de registrar la evidencia
+      - name: Generar carga controlada y capturar métricas
+        run: |
+          id_contenedor="$(docker compose ps -q agendaturnos)"
+          : > evidencias/respuestas.txt
+          : > evidencias/stats.txt
+
+          for muestra in $(seq 1 5); do
+            for req in $(seq 1 5); do
+              resultado="$(curl --silent --max-time 5 --output /dev/null --write-out '%{http_code} %{time_total}' http://localhost:8080/ || true)"
+              echo "$(date -Iseconds) muestra=$muestra req=$req $resultado" >> evidencias/respuestas.txt
+            done
+            date -Iseconds >> evidencias/stats.txt
+            docker stats --no-stream "$id_contenedor" >> evidencias/stats.txt
+            sleep 2
+          done
+
+          # Consulta controlada a ruta inexistente para trazabilidad en logs
+          curl --silent --max-time 5 --output /dev/null --write-out "404_check=%{http_code}\n" http://localhost:8080/ruta-inexistente >> evidencias/respuestas.txt || true
+
+      # Valida que existan las 25 solicitudes válidas y que todas hayan retornado códigos 2xx
+      - name: Validar resultados HTTP de la carga controlada
+        run: |
+          if awk '/muestra=/ { c++; if ($4 !~ /^2[0-9][0-9]$/) fallo=1 } END { exit (fallo || c != 25) }' evidencias/respuestas.txt; then
+            echo "Todas las solicitudes válidas respondieron en rango 2xx (25/25)."
+          else
+            echo "Se detectaron respuestas fuera del rango 2xx o muestras incompletas."
+            exit 1
+          fi
+
+      # Conserva el estado de Compose y los logs del contenedor incluso ante fallas
+      - name: Capturar estado y logs del contenedor
+        if: always()
+        run: |
+          docker compose ps > evidencias/compose-ps.txt
+          docker compose logs --no-color --timestamps > evidencias/logs.txt 2>&1
+
+      # Publica la carpeta evidencias/ como artefacto descargable en GitHub Actions
+      # Mejora: run_attempt evita colisiones si se reejecuta manualmente el mismo run
+      - name: Publicar artefacto de evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-agendaturnos-${{ github.run_number }}-${{ github.run_attempt }}
+          path: evidencias/
+          retention-days: 14
+
+      # Finaliza limpiamente los contenedores y redes creados durante el despliegue simulado
+      - name: Finalizar limpiamente los contenedores
+        if: always()
+        run: docker compose down --volumes

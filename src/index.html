@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgendaTurnos | Portal de Información y Solicitud de Horas Médicas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">+</span>
+        <div>
+          <h1>AgendaTurnos</h1>
+          <p class="brand-subtitle">Red de Centros de Atención Ambulatoria</p>
+        </div>
+      </div>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="#estado-servicio">Estado</a>
+        <a href="#especialidades">Especialidades</a>
+        <a href="#horarios">Horarios</a>
+        <a href="#solicitud">Solicitar hora</a>
+        <a href="verificacion.html" class="nav-verify">Verificación</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Estado general del servicio -->
+    <section id="estado-servicio" class="status-banner" aria-labelledby="titulo-estado">
+      <div class="status-info">
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Estado general del servicio: <strong>Operativo</strong></span>
+        </div>
+        <h2 id="titulo-estado">Información actualizada y atención ambulatoria</h2>
+        <p>
+          Portal informativo de horarios, especialidades disponibles y solicitud referencial de horas médicas.
+          Versión desplegada en entorno controlado mediante Nginx y Docker.
+        </p>
+      </div>
+      <div class="status-meta">
+        <div class="meta-card">
+          <span class="meta-label">Disponibilidad</span>
+          <strong>En línea (Puerto 8080)</strong>
+        </div>
+        <div class="meta-card">
+          <span class="meta-label">Ruta de salud</span>
+          <a href="verificacion.html">/verificacion.html</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Especialidades médicas -->
+    <section id="especialidades" class="section" aria-labelledby="titulo-especialidades">
+      <div class="section-header">
+        <h2 id="titulo-especialidades">Especialidades Médicas</h2>
+        <p>Cobertura ambulatoria disponible en nuestra red de centros.</p>
+      </div>
+      <div class="grid-cards">
+        <article class="card">
+          <span class="tag">Atención Primaria</span>
+          <h3>Medicina General</h3>
+          <p>Evaluación clínica integral, control preventivo y derivación a especialidades.</p>
+          <p class="card-footer">Centros: Sede Norte, Sede Centro</p>
+        </article>
+        <article class="card">
+          <span class="tag">Infantil</span>
+          <h3>Pediatría</h3>
+          <p>Control de niño sano, seguimiento de crecimiento y atención ambulatoria infantil.</p>
+          <p class="card-footer">Centros: Sede Centro, Sede Sur</p>
+        </article>
+        <article class="card">
+          <span class="tag">Especialidad</span>
+          <h3>Cardiología</h3>
+          <p>Evaluación cardiovascular, control de presión arterial y revisión de exámenes.</p>
+          <p class="card-footer">Centros: Sede Centro</p>
+        </article>
+        <article class="card">
+          <span class="tag">Especialidad</span>
+          <h3>Dermatología</h3>
+          <p>Diagnóstico y seguimiento de afecciones cutáneas en consulta ambulatoria.</p>
+          <p class="card-footer">Centros: Sede Norte, Sede Sur</p>
+        </article>
+        <article class="card">
+          <span class="tag">Especialidad</span>
+          <h3>Traumatología</h3>
+          <p>Atención de lesiones musculoesqueléticas, esguinces y control postural.</p>
+          <p class="card-footer">Centros: Sede Sur</p>
+        </article>
+        <article class="card">
+          <span class="tag">Preventivo</span>
+          <h3>Nutrición</h3>
+          <p>Planes de alimentación clínica y acompañamiento en hábitos saludables.</p>
+          <p class="card-footer">Centros: Sede Norte, Sede Centro, Sede Sur</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Horarios disponibles simulados -->
+    <section id="horarios" class="section" aria-labelledby="titulo-horarios">
+      <div class="section-header">
+        <h2 id="titulo-horarios">Horarios Disponibles (Simulados)</h2>
+        <p>Bloques referenciales publicados para orientación de pacientes.</p>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Especialidad</th>
+              <th>Centro de Atención</th>
+              <th>Profesional</th>
+              <th>Bloque Horario</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Medicina General</td>
+              <td>Sede Centro</td>
+              <td>Dra. Camila Rojas</td>
+              <td>Lunes a Viernes · 08:30 - 12:30</td>
+              <td><span class="badge badge-ok">Disponible</span></td>
+            </tr>
+            <tr>
+              <td>Pediatría</td>
+              <td>Sede Sur</td>
+              <td>Dr. Matías Paredes</td>
+              <td>Lunes, Miércoles, Viernes · 09:00 - 13:00</td>
+              <td><span class="badge badge-ok">Disponible</span></td>
+            </tr>
+            <tr>
+              <td>Cardiología</td>
+              <td>Sede Centro</td>
+              <td>Dra. Valeria Soto</td>
+              <td>Martes y Jueves · 14:00 - 18:00</td>
+              <td><span class="badge badge-warn">Cupos limitados</span></td>
+            </tr>
+            <tr>
+              <td>Dermatología</td>
+              <td>Sede Norte</td>
+              <td>Dr. Sebastián Vega</td>
+              <td>Miércoles y Viernes · 10:00 - 13:30</td>
+              <td><span class="badge badge-ok">Disponible</span></td>
+            </tr>
+            <tr>
+              <td>Traumatología</td>
+              <td>Sede Sur</td>
+              <td>Dr. Andrés Morales</td>
+              <td>Lunes y Jueves · 15:00 - 18:30</td>
+              <td><span class="badge badge-ok">Disponible</span></td>
+            </tr>
+            <tr>
+              <td>Nutrición</td>
+              <td>Sede Norte</td>
+              <td>Nut. Fernanda Díaz</td>
+              <td>Martes y Viernes · 09:30 - 13:00</td>
+              <td><span class="badge badge-ok">Disponible</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Formulario no funcional de solicitud de hora -->
+    <section id="solicitud" class="section" aria-labelledby="titulo-formulario">
+      <div class="section-header">
+        <h2 id="titulo-formulario">Solicitud de Hora Médica</h2>
+        <p>Formulario estático de demostración (no funcional, sin envío a servidor ni base de datos).</p>
+      </div>
+      <div class="form-card">
+        <div class="notice" role="note">
+          <strong>Aviso de simulación:</strong> Este formulario representa la interfaz de solicitud de AgendaTurnos.
+          No procesa reservas reales ni almacena datos personales.
+        </div>
+        <form action="#solicitud" method="get" onsubmit="return false;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="nombre">Nombre completo del paciente</label>
+              <input type="text" id="nombre" name="nombre" placeholder="Ej.: Juan Pérez González" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="correo">Correo electrónico de contacto</label>
+              <input type="email" id="correo" name="correo" placeholder="Ej.: paciente@ejemplo.cl" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="especialidad">Especialidad requerida</label>
+              <select id="especialidad" name="especialidad">
+                <option value="">Seleccione una especialidad</option>
+                <option value="medicina-general">Medicina General</option>
+                <option value="pediatria">Pediatría</option>
+                <option value="cardiologia">Cardiología</option>
+                <option value="dermatologia">Dermatología</option>
+                <option value="traumatologia">Traumatología</option>
+                <option value="nutricion">Nutrición</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="centro">Centro de atención</label>
+              <select id="centro" name="centro">
+                <option value="">Seleccione un centro</option>
+                <option value="sede-norte">Sede Norte</option>
+                <option value="sede-centro">Sede Centro</option>
+                <option value="sede-sur">Sede Sur</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fecha">Fecha preferente</label>
+              <input type="date" id="fecha" name="fecha">
+            </div>
+            <div class="form-group">
+              <label for="jornada">Jornada preferente</label>
+              <select id="jornada" name="jornada">
+                <option value="">Seleccione una jornada</option>
+                <option value="manana">Mañana (08:30 - 13:00)</option>
+                <option value="tarde">Tarde (14:00 - 18:30)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group full-width">
+            <label for="observaciones">Motivo breve de consulta (opcional)</label>
+            <textarea id="observaciones" name="observaciones" rows="3" placeholder="Ingrese antecedentes generales o preferencia horaria"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn-primary" disabled aria-disabled="true">
+              Solicitar hora (simulación estática)
+            </button>
+            <span class="form-hint">Botón deshabilitado intencionalmente: portal sin backend ni API.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>AgendaTurnos · Red de Centros de Atención Ambulatoria · Entorno local Docker + Nginx</p>
+      <p><a href="verificacion.html">Estado técnico del servicio (verificacion.html)</a></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verificación del Servicio | AgendaTurnos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">+</span>
+        <div>
+          <h1>AgendaTurnos</h1>
+          <p class="brand-subtitle">Verificación Operativa del Servicio</p>
+        </div>
+      </div>
+      <nav class="main-nav" aria-label="Navegación de verificación">
+        <a href="index.html">Volver al portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="verify-box" aria-labelledby="titulo-verificacion">
+      <div class="status-pill" style="background-color: #e6f6ef; color: #0e8a5f;">
+        <span class="status-dot" style="background-color: #0e8a5f;" aria-hidden="true"></span>
+        <span>SERVICIO_ESTADO=OK</span>
+      </div>
+      <h2 id="titulo-verificacion">Verificación funcional de AgendaTurnos</h2>
+      <p>
+        Esta ruta confirma que el servidor web Nginx está en ejecución dentro del contenedor Docker
+        y sirve correctamente los archivos estáticos publicados para el portal AgendaTurnos.
+      </p>
+
+      <ul class="verify-list">
+        <li><strong>Aplicación:</strong> AgendaTurnos (Portal de información y solicitud de horas médicas)</li>
+        <li><strong>Servidor web:</strong> Nginx (contenido estático HTML/CSS)</li>
+        <li><strong>Ruta de verificación:</strong> <code>/verificacion.html</code></li>
+        <li><strong>Puerto local esperado:</strong> <code>8080</code> (mapeado a puerto <code>80</code> del contenedor)</li>
+        <li><strong>Estado declarado:</strong> Operativo</li>
+      </ul>
+
+      <a href="index.html" class="btn-link">Ir al portal principal</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>AgendaTurnos · Ruta de verificación de salud del contenedor</p>
+      <p><a href="index.html">index.html</a></p>
+    </div>
+  </footer>
+</body>
+</html>

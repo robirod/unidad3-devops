@@ -1,0 +1,22 @@
+# Archivos de sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Variables de entorno y archivos sensibles
+.env
+.env.*
+*.pem
+*.key
+
+# Archivos temporales y empaquetados
+*.log
+*.tar
+*.zip
+__pycache__/
+
+# Evidencias generadas localmente durante pruebas (el pipeline las publica como artefacto)
+evidencias/*.txt
+evidencias/*.html
+evidencias/*.json
